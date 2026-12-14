@@ -90,6 +90,9 @@ class VerificationBaseSerializer(Serializer):
         except jwt.DecodeError:
             msg = _('Error decoding signature.')
             raise serializers.ValidationError(msg)
+        except jwt.InvalidTokenError:
+            msg = _('Invalid token.')
+            raise serializers.ValidationError(msg)
 
         return payload
 

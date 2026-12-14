@@ -3,6 +3,7 @@ from calendar import timegm
 from datetime import datetime, timedelta
 import time
 
+import jwt
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.asymmetric import rsa
 from django import get_version
@@ -488,6 +489,22 @@ class RefreshJSONWebTokenTests(TokenTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data['non_field_errors'][0],
                          'Refresh has expired.')
+
+    def test_refresh_jwt_fails_with_disallowed_algorithm(self):
+        """
+        Test that a token signed with a disallowed algorithm is rejected
+        with a validation error instead of a server error.
+        """
+        client = APIClient(enforce_csrf_checks=True)
+
+        payload = utils.jwt_payload_handler(self.user)
+        token = jwt.encode(payload, api_settings.JWT_SECRET_KEY, 'HS512')
+
+        response = client.post('/auth-token-refresh/', {'token': token},
+                               format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['non_field_errors'][0],
+                         'Invalid token.')
 
     def tearDown(self):
         # Restore original settings
